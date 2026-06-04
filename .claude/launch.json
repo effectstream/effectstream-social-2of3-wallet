@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 9000
+    },
+    {
+      "name": "fake-dapp",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "9001", "--directory", "fake-dapp"],
+      "port": 9001
+    },
+    {
+      "name": "prod-preview",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "9002", "--directory", "dist"],
+      "port": 9002
+    }
+  ]
+}

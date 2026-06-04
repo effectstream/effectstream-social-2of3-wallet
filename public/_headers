@@ -1,0 +1,16 @@
+# Cloudflare Pages headers
+# Reference: https://developers.cloudflare.com/pages/configuration/headers/
+
+# Standalone wallet UI — refuse to be embedded in third-party iframes.
+/
+  Content-Security-Policy: frame-ancestors 'self'
+
+# Iframe-embed entry — allow any origin to embed it (this is the whole point
+# of the wallet-hub pattern). Per-dApp origin pinning happens inside the embed
+# at the postMessage layer.
+/embed/*
+  Content-Security-Policy: frame-ancestors *
+
+# Permissive CORS on the assets so an embedding dApp's iframe can load them.
+/*
+  Access-Control-Allow-Origin: *

@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EffectStream wallet connect</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+      :root {
+        --bg: #0f1115;
+        --bg-2: #14171f;
+        --panel: #181b22;
+        --border: #2a2f3a;
+        --border-2: #353c4a;
+        --text: #e8eaed;
+        --muted: #9aa3b2;
+        --accent: #6ea8ff;
+        --accent-2: #a78bfa;
+        --accent-3: #f472b6;
+        --good: #4ade80;
+        --bad: #f87171;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; height: 100%; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      /* ── Header (brand) ─────────────────────────────────────────── */
+      header.wallet-head {
+        flex: 0 0 auto;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+        background: linear-gradient(180deg, #1c1f28, var(--panel));
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .brand-mark {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2) 60%, var(--accent-3));
+        color: #0c0e13;
+        font-weight: 800;
+        font-size: 12px;
+        letter-spacing: -0.02em;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 4px 12px rgba(110, 168, 255, 0.25);
+        flex: 0 0 auto;
+      }
+      .brand-meta { flex: 1; min-width: 0; }
+      .brand-meta .title {
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+      }
+      .brand-meta .sub {
+        font-size: 10px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-top: 1px;
+      }
+      .accent-grad {
+        background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3));
+        -webkit-background-clip: text; background-clip: text;
+        color: transparent;
+      }
+
+      /* ── Body (scrolls if content overflows) ────────────────────── */
+      main.wallet-body {
+        flex: 1 1 auto;
+        overflow: auto;
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .step { display: flex; flex-direction: column; gap: 10px; }
+      .step[hidden] { display: none !important; }
+
+      #status {
+        padding: 8px 10px;
+        background: var(--bg-2);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        font-size: 11px;
+        color: var(--text);
+        line-height: 1.45;
+      }
+
+      label {
+        font-size: 10px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-weight: 600;
+      }
+      .hint { font-size: 11px; color: var(--muted); }
+
+      input[type="text"], textarea {
+        width: 100%;
+        background: #0c0e13;
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 8px 10px;
+        border-radius: 6px;
+        font: inherit;
+        font-size: 11px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        word-break: break-all;
+        outline: none;
+      }
+      input[type="text"]:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(110, 168, 255, 0.15);
+      }
+      textarea { resize: vertical; }
+
+      /* ── Footer (sticky action buttons) ─────────────────────────── */
+      footer.wallet-foot {
+        flex: 0 0 auto;
+        padding: 12px 16px;
+        border-top: 1px solid var(--border);
+        background: var(--bg-2);
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+      }
+      footer.wallet-foot .spacer { flex: 1; }
+
+      /* ── Buttons ────────────────────────────────────────────────── */
+      button {
+        font: inherit;
+        font-weight: 600;
+        font-size: 12px;
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        background: linear-gradient(180deg, var(--accent), #4d8bf2);
+        color: #0c0e13;
+        cursor: pointer;
+        transition: transform 0.06s, opacity 0.12s, box-shadow 0.12s;
+        box-shadow: 0 3px 10px rgba(110, 168, 255, 0.25);
+      }
+      button:hover:not(:disabled) { transform: translateY(-1px); }
+      button:active:not(:disabled) { transform: translateY(0); }
+      button:disabled { opacity: 0.4; cursor: not-allowed; }
+      button.ghost {
+        background: transparent;
+        color: var(--muted);
+        border: 1px solid var(--border);
+        box-shadow: none;
+        font-weight: 500;
+      }
+      button.ghost:hover:not(:disabled) {
+        color: var(--text);
+        border-color: var(--border-2);
+      }
+      button.danger {
+        background: linear-gradient(180deg, var(--bad), #d34646);
+        color: #0c0e13;
+        box-shadow: 0 3px 10px rgba(248, 113, 113, 0.25);
+      }
+
+      /* ── GSI button override (full-width inside step) ───────────── */
+      #gsi-button { display: flex; justify-content: center; padding: 4px 0; }
+
+      /* ── Ready state: addresses panel ───────────────────────────── */
+      .ready-card {
+        background: linear-gradient(180deg, rgba(74, 222, 128, 0.08), rgba(74, 222, 128, 0.02));
+        border: 1px solid rgba(74, 222, 128, 0.3);
+        border-radius: 10px;
+        padding: 12px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .ready-card .check {
+        width: 28px; height: 28px;
+        border-radius: 999px;
+        background: var(--good);
+        color: #0c0e13;
+        display: grid; place-items: center;
+        font-weight: 800;
+        flex: 0 0 auto;
+      }
+      .ready-card .who { flex: 1; min-width: 0; }
+      .ready-card .who .label { font-size: 11px; font-weight: 600; }
+      .ready-card .who .email {
+        font-size: 11px; color: var(--muted);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+
+      .addr-list { display: flex; flex-direction: column; gap: 6px; }
+      .addr-row {
+        background: var(--bg-2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 9px 11px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .addr-row .chain {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        align-self: flex-start;
+      }
+      .chain.evm      { background: rgba(98, 126, 234, 0.18); color: #93a8ff; border: 1px solid rgba(98, 126, 234, 0.4); }
+      .chain.cardano  { background: rgba(0, 51, 173, 0.22);  color: #6e94ff; border: 1px solid rgba(0, 51, 173, 0.55); }
+      .chain.midnight { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.4); }
+      .addr-row .addr {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 10.5px;
+        word-break: break-all;
+        color: var(--text);
+        line-height: 1.4;
+      }
+      .addr-row .sub {
+        font-size: 10px;
+        color: var(--muted);
+        font-family: ui-monospace, monospace;
+        word-break: break-all;
+        margin-top: 2px;
+      }
+
+      /* ── Provision result (recovery code display) ───────────────── */
+      .provision-out {
+        background: var(--bg-2);
+        border: 1px solid var(--accent);
+        border-radius: 8px;
+        padding: 10px 12px;
+      }
+      .provision-out label { color: var(--accent); margin-bottom: 4px; }
+
+      /* ── Debug panel (compact, collapsed by default) ────────────── */
+      details.debug {
+        border-top: 1px dashed var(--border);
+        padding: 8px 16px 14px;
+        font-size: 10px;
+        color: var(--muted);
+        flex: 0 0 auto;
+        background: var(--bg);
+      }
+      details.debug summary {
+        cursor: pointer;
+        color: var(--muted);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        user-select: none;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        padding: 4px 0;
+      }
+      details.debug summary:hover { color: var(--text); }
+      details.debug .field { margin: 4px 0; }
+      details.debug .field .label {
+        color: var(--accent);
+        font-size: 9.5px;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+      }
+      details.debug .field .val {
+        color: var(--text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 9.5px;
+        word-break: break-all;
+        white-space: pre-wrap;
+        margin-top: 1px;
+      }
+      details.debug .field .val.absent { color: var(--muted); font-style: italic; }
+      details.debug .field .val.bad { color: var(--bad); }
+      details.debug .field .val.good { color: var(--good); }
+      details.debug .actions { margin-top: 8px; display: flex; gap: 6px; }
+      details.debug button { font-size: 10px; padding: 4px 8px; }
+
+      code { font-family: ui-monospace, monospace; color: var(--accent); font-size: 10px; }
+    </style>
+  </head>
+  <body>
+    <!-- ── Wallet header ───────────────────────────────────────────── -->
+    <header class="wallet-head">
+      <div class="brand-mark">ES</div>
+      <div class="brand-meta">
+        <div class="title">EffectStream <span class="accent-grad">Social</span></div>
+        <div class="sub">2of3 Wallets</div>
+      </div>
+    </header>
+
+    <!-- ── Wallet body ─────────────────────────────────────────────── -->
+    <main class="wallet-body">
+      <div id="status">initializing…</div>
+
+      <div id="step-signin" class="step" hidden>
+        <p class="hint">Sign in with Google to fetch Share A from Drive.</p>
+        <div id="gsi-button"></div>
+      </div>
+
+      <div id="step-drive" class="step" hidden>
+        <p class="hint">Step 1 of 2 — fetch Share A from your Google Drive.</p>
+      </div>
+
+      <div id="step-sync" class="step" hidden>
+        <p class="hint">Step 2 of 2 — open a brief popup at the wallet origin
+        to read Share B (the device factor). Or paste Share C if you have it.</p>
+      </div>
+
+      <div id="step-provision" class="step" hidden>
+        <p class="hint">No wallet found. Generate a new one — Share A goes to
+        Drive, Share B stays in this browser, Share C is your offline recovery
+        code.</p>
+        <div id="provision-result" class="provision-out" hidden>
+          <label>Recovery code (Share C) — save offline:</label>
+          <textarea id="share-c-output" readonly rows="3"></textarea>
+        </div>
+      </div>
+
+      <div id="step-recovery" class="step" hidden>
+        <p class="hint">Paste your Share C recovery code to combine with what's
+        already available.</p>
+        <label>Share C (hex)</label>
+        <input id="share-c-input" type="text" />
+      </div>
+
+      <div id="step-ready" class="step" hidden>
+        <div class="ready-card">
+          <div class="check">✓</div>
+          <div class="who">
+            <div class="label">Wallet connected</div>
+            <div class="email" id="ready-email"></div>
+          </div>
+        </div>
+        <div class="addr-list" id="addr-list"></div>
+        <p class="hint" style="margin-top: 4px">
+          Listening for sign requests from <code id="parent-origin">parent</code>.
+        </p>
+      </div>
+
+    </main>
+
+    <!-- ── Wallet footer (action buttons swap per phase) ──────────── -->
+    <footer class="wallet-foot">
+      <button id="btn-fetch-drive" class="primary" hidden>Fetch Share A</button>
+      <button id="btn-sync-b" class="primary" hidden>Sync Share B</button>
+      <button id="btn-recovery" class="primary" hidden>Reconstruct</button>
+      <button id="btn-provision" class="primary" hidden>Generate wallet</button>
+      <button id="btn-disconnect" class="ghost" hidden>Disconnect</button>
+    </footer>
+
+    <!-- ── Debug ──────────────────────────────────────────────────── -->
+    <details class="debug">
+      <summary>debug · share & commitment internals</summary>
+      <div class="field"><div class="label">phase</div><div class="val" id="dbg-phase">—</div></div>
+      <div class="field"><div class="label">share A (Drive)</div><div class="val" id="dbg-share-a">—</div></div>
+      <div class="field"><div class="label">share B (IndexedDB)</div><div class="val" id="dbg-share-b">—</div></div>
+      <div class="field"><div class="label">share C (user input)</div><div class="val" id="dbg-share-c">—</div></div>
+      <div class="field"><div class="label">stored commitment</div><div class="val" id="dbg-stored-commit">—</div></div>
+      <div class="field"><div class="label">reconstructed entropy</div><div class="val" id="dbg-entropy">—</div></div>
+      <div class="field"><div class="label">computed commitment</div><div class="val" id="dbg-computed-commit">—</div></div>
+      <div class="field"><div class="label">match?</div><div class="val" id="dbg-match">—</div></div>
+      <div class="field"><div class="label">storageKey</div><div class="val" id="dbg-storage-key">—</div></div>
+      <div class="field"><div class="label">storage access</div><div class="val" id="dbg-storage-access">—</div></div>
+      <div class="field"><div class="label">ALL IDB rows</div><div class="val" id="dbg-all-rows">—</div></div>
+      <div class="actions">
+        <button id="btn-debug-refresh" class="ghost">Refresh</button>
+        <button id="btn-debug-wipe" class="danger">Wipe local + Drive</button>
+      </div>
+    </details>
+
+    <script type="module" src="/src/embed.ts"></script>
+  </body>
+</html>
