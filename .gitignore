@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+
+# Environment files (may contain secrets / per-machine config)
+.env
+.env.local
+.env.*.local
+
+# OAuth client secrets ever downloaded from Google Cloud Console
+client_secret*.json
+*.pem
+*.key
+*-credentials.json
+
+# Cloudflare wrangler local state
+.wrangler/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
+
+# Local Claude/agent state — keep launch.json but ignore transient stuff
+.claude/cache/
+.claude/sessions/
+.claude/tasks/
