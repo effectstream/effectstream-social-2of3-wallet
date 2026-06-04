@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EffectStream Social 2of3 Wallets</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div class="brand-mark">ES</div>
+        <div class="brand-text">
+          <h1>EffectStream Social <span class="accent-grad">2of3 Wallets</span></h1>
+          <p class="sub">
+            One 256-bit master entropy → Shamir(n=3, t=2) → EVM + Cardano + Midnight.
+            Share A in Google Drive · Share B in this browser · Share C is your offline
+            recovery code. Fully client-side; secrets shown on screen for inspection.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- ── Landing: entry-point chooser ───────────────────────────── -->
+      <section id="landing" class="landing-card">
+        <div class="landing-step" id="landing-signin">
+          <h2 class="landing-title">Sign in to begin</h2>
+          <p class="landing-sub">
+            Connect your Google account. We'll use Drive (AppData) to store one of
+            your three Shamir shares.
+          </p>
+          <div id="gsi-button"></div>
+        </div>
+
+        <div class="landing-step" id="landing-fresh" hidden>
+          <h2 class="landing-title">Welcome</h2>
+          <p class="landing-sub" id="landing-email-fresh"></p>
+          <p class="landing-sub">No wallet found in your Google Drive AppData for this account.</p>
+          <div class="landing-actions">
+            <button class="action-card" id="btn-landing-new">
+              <span class="action-label">Generate new wallet</span>
+              <span class="action-desc">
+                Create a fresh 256-bit entropy. Drive gets Share A,
+                this browser gets Share B, you get the offline recovery code (Share C).
+              </span>
+            </button>
+            <button class="action-card ghost" id="btn-landing-restore">
+              <span class="action-label">Restore from Drive</span>
+              <span class="action-desc">
+                If you provisioned somewhere else with this Google account,
+                pull Share A from Drive and combine it with your recovery code.
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="landing-step" id="landing-returning" hidden>
+          <h2 class="landing-title">Welcome back</h2>
+          <p class="landing-sub" id="landing-email-returning"></p>
+          <p class="landing-sub">Wallet detected in this browser.</p>
+          <div class="landing-actions">
+            <button class="action-card" id="btn-landing-reconnect">
+              <span class="action-label">Reconnect</span>
+              <span class="action-desc">
+                Fetch Share A from Drive, combine with the Share B already in this browser.
+              </span>
+            </button>
+            <button class="action-card ghost danger-tinted" id="btn-landing-clear">
+              <span class="action-label">Clear &amp; start over</span>
+              <span class="action-desc">
+                Wipe Share B from this browser and delete the Share A file from your
+                Google Drive AppData folder.
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Working view (revealed after landing action) ──────────── -->
+      <div id="working-view" hidden>
+      <!-- ── Section 1: the three Shamir shares ────────────────────── -->
+      <h2 class="section-title">1 · Shamir shares</h2>
+      <div class="grid grid-3">
+        <!-- Share A (Google / Drive) -->
+        <section id="sec-share-a" class="card">
+          <h3>
+            <span class="dot dot-a"></span> Share A
+            <span class="card-tag">Google Drive</span>
+          </h3>
+          <div class="row">
+            <button id="btn-prf">Get share from Drive</button>
+            <button id="btn-clear-a" class="ghost">Clear A</button>
+          </div>
+          <div class="status" id="status-a">Not signed in.</div>
+          <label>Share A (hex)</label>
+          <input id="share-a" type="text" readonly placeholder="(empty — sign in + fetch)" />
+        </section>
+
+        <!-- Share B (Browser / IndexedDB) -->
+        <section id="sec-share-b" class="card">
+          <h3>
+            <span class="dot dot-b"></span> Share B
+            <span class="card-tag">IndexedDB</span>
+          </h3>
+          <p class="card-note">Lives in your browser, scoped to this origin.</p>
+          <label>Share B (hex)</label>
+          <input id="share-b" type="text" placeholder="(empty — generate or paste)" />
+          <div class="row">
+            <button id="btn-save-b">Update / Save</button>
+            <button id="btn-clear-b" class="ghost">Clear B</button>
+          </div>
+        </section>
+
+        <!-- Share C (Recovery code) -->
+        <section id="sec-share-c" class="card">
+          <h3>
+            <span class="dot dot-c"></span> Share C
+            <span class="card-tag">Recovery</span>
+          </h3>
+          <p class="card-note">Never stored. Save it offline at provisioning.</p>
+          <label>Share C (hex)</label>
+          <input id="share-c" type="text" placeholder="(empty — paste recovery code)" />
+        </section>
+      </div>
+
+      <!-- ── Section 2: reconstructed master entropy ───────────────── -->
+      <h2 class="section-title">2 · Master entropy</h2>
+      <section id="sec-master" class="card">
+        <div class="row">
+          <span id="verify-badge" class="badge unknown">— not reconstructed —</span>
+          <span class="hint">Reconstructed from: <code id="used-shares">none</code></span>
+        </div>
+        <label>Entropy (hex, 64 chars)</label>
+        <input id="master-hex" type="text" readonly />
+        <label>BIP-39 mnemonic (24 words)</label>
+        <textarea id="master-mnemonic" readonly rows="3"></textarea>
+      </section>
+
+      <!-- ── Section 3: the three derived wallets ──────────────────── -->
+      <h2 class="section-title">3 · Wallets derived from entropy</h2>
+      <div class="grid grid-3">
+        <section id="sec-evm" class="card">
+          <h3>
+            <span class="chain-tag evm">EVM</span>
+            secp256k1 · m/44'/60'/0'/0/0
+          </h3>
+          <button id="btn-evm" disabled>Create EVM wallet</button>
+          <pre id="out-evm" class="kv"></pre>
+        </section>
+
+        <section id="sec-cardano" class="card">
+          <h3>
+            <span class="chain-tag cardano">Cardano</span>
+            CIP-1852 · Preprod
+          </h3>
+          <button id="btn-cardano" disabled>Create Cardano wallet</button>
+          <pre id="out-cardano" class="kv"></pre>
+        </section>
+
+        <section id="sec-midnight" class="card">
+          <h3>
+            <span class="chain-tag midnight">Midnight</span>
+            Zswap · Night · Dust
+          </h3>
+          <button id="btn-midnight" disabled>Create Midnight wallet</button>
+          <pre id="out-midnight" class="kv"></pre>
+        </section>
+      </div>
+
+      <!-- Footer controls within the working view -->
+      <div class="working-controls">
+        <button id="btn-provision" class="ghost">Generate new wallet (provision)</button>
+        <button id="btn-reset" class="danger">Reset / clear all</button>
+      </div>
+
+      </div><!-- /#working-view -->
+    </main>
+
+    <footer>
+      <p>
+        Bench demo by EffectStream. Not for real funds. Hosted at
+        <code>login-2of3-wallet.pages.dev</code>; the dev origin
+        <code>http://localhost:9000</code> is also authorized in the OAuth client.
+        Cross-origin dApp integration via <code>/embed/</code> +
+        <code>postMessage</code>.
+      </p>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wallet Sync</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #0f1115;
+        color: #e8eaed;
+        font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        text-align: center;
+      }
+      h1 { font-size: 14px; margin: 0 0 16px; color: #6ea8ff; }
+      p { color: #9aa3b2; margin: 4px 0; }
+      #status { color: #e8eaed; }
+    </style>
+  </head>
+  <body>
+    <h1>Wallet sync helper</h1>
+    <p>Reading top-level wallet storage at this origin…</p>
+    <p>This window will close automatically.</p>
+    <p id="status">working</p>
+    <script type="module" src="/src/sync-helper.ts"></script>
+  </body>
+</html>
